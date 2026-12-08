@@ -1,0 +1,9 @@
+# Dependencias (se regeneran con npm install)
+node_modules/
+
+# Ajustes guardados por Obsidian y archivos de depuración
+data.json
+diagnostico.json
+
+# Configuración de Obsidian (por abrir esta carpeta como bóveda)
+.obsidian/

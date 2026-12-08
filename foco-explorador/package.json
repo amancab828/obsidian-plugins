@@ -1,0 +1,17 @@
+{
+  "name": "foco-explorador",
+  "version": "1.1.0",
+  "description": "Complemento de Obsidian: modo foco por carpeta y explorador de archivos avanzado",
+  "main": "main.js",
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.config.mjs"
+  },
+  "author": "Antonio Mancilla",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "esbuild": "^0.24.0",
+    "obsidian": "latest",
+    "typescript": "^5.4.0"
+  }
+}
