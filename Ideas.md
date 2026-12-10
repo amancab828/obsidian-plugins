@@ -1,0 +1,1 @@
+Un indice que lo pueda poner yo con los encabezados que quiera, que cierre (colapsar todo) lo que yo eliga y no solo a los h1
