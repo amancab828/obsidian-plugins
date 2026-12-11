@@ -2,11 +2,15 @@
 // Obsidian crea esta clase y llama a onload() cuando activas el complemento.
 // Aquí solo "enchufamos" las piezas: el modo foco, el explorador, los menús y los ajustes.
 import { App, FileSystemAdapter, FuzzySuggestModal, Menu, Plugin, TAbstractFile, TFile, TFolder } from "obsidian";
+import * as fs from "fs";
 import * as path from "path";
 import { ModoFoco } from "./foco";
 import { ExploradorView, VISTA_EXPLORADOR } from "./explorador";
-import { Ajustes, AjustesTab, AJUSTES_POR_DEFECTO, detectarProgramas } from "./ajustes";
+import { Ajustes, AjustesTab, AJUSTES_POR_DEFECTO, CLAVES_RUTAS, detectarProgramas, Rutas } from "./ajustes";
 import { abrirConPrograma, abrirPredeterminada } from "./abrir";
+
+// Nombre con el que guardamos las rutas en el almacenamiento local de este ordenador
+const CLAVE_LOCAL = "foco-explorador-rutas";
 
 export default class FocoExploradorPlugin extends Plugin {
   ajustes!: Ajustes;
@@ -133,18 +137,36 @@ export default class FocoExploradorPlugin extends Plugin {
   }
 
   // ───── Ajustes ─────
+  // Hay dos "cajones":
+  //  - data.json: está dentro de la bóveda y se sincroniza entre ordenadores (ajustes generales).
+  //  - localStorage: se queda en ESTE ordenador (rutas de los programas).
 
   async cargarAjustes(): Promise<void> {
     this.ajustes = Object.assign({}, AJUSTES_POR_DEFECTO, await this.loadData());
-    // La primera vez, intentamos encontrar los programas solos
-    if (!this.ajustes.rutaIntelliJ && !this.ajustes.rutaAndroidStudio && !this.ajustes.rutaVSCode) {
-      Object.assign(this.ajustes, detectarProgramas());
-      await this.guardarAjustes();
+
+    // null = este ordenador todavía no ha guardado sus rutas
+    const locales: Partial<Rutas> | null = this.app.loadLocalStorage(CLAVE_LOCAL);
+    const detectadas = detectarProgramas();
+
+    for (const clave of CLAVES_RUTAS) {
+      // Lo guardado en este ordenador manda sobre lo que venga de data.json (versión 1.1.0 o anterior)
+      const guardada = locales?.[clave] ?? this.ajustes[clave];
+      if (locales && guardada === "") {
+        this.ajustes[clave] = ""; // la dejaste vacía a propósito: se respeta
+      } else if (fs.existsSync(guardada)) {
+        this.ajustes[clave] = guardada;
+      } else {
+        // No existe aquí (viene de otro ordenador o el programa se actualizó): usamos la detectada
+        this.ajustes[clave] = detectadas[clave] || guardada;
+      }
     }
+    await this.guardarAjustes();
   }
 
   async guardarAjustes(): Promise<void> {
-    await this.saveData(this.ajustes);
+    const { rutaIntelliJ, rutaAndroidStudio, rutaVSCode, ...generales } = this.ajustes;
+    this.app.saveLocalStorage(CLAVE_LOCAL, { rutaIntelliJ, rutaAndroidStudio, rutaVSCode }); // solo este PC
+    await this.saveData(generales); // se sincroniza con la bóveda
   }
 }
 

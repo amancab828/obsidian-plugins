@@ -13,6 +13,11 @@ export interface Ajustes {
   carpetaFoco: string | null;
 }
 
+// Las rutas cambian de un ordenador a otro, así que se guardan aparte del resto (ver main.ts).
+export const CLAVES_RUTAS = ["rutaIntelliJ", "rutaAndroidStudio", "rutaVSCode"] as const;
+export type ClaveRuta = (typeof CLAVES_RUTAS)[number];
+export type Rutas = Pick<Ajustes, ClaveRuta>;
+
 export const AJUSTES_POR_DEFECTO: Ajustes = {
   rutaIntelliJ: "",
   rutaAndroidStudio: "",
@@ -40,7 +45,7 @@ function buscarEn(dir: string, prefijo: string, exe: string): string[] {
 const primera = (lista: string[]) => lista.find((r) => fs.existsSync(r)) ?? "";
 
 /** Intenta encontrar IntelliJ, Android Studio y VS Code en las rutas típicas de Windows. */
-export function detectarProgramas(): Pick<Ajustes, "rutaIntelliJ" | "rutaAndroidStudio" | "rutaVSCode"> {
+export function detectarProgramas(): Rutas {
   const pf = process.env["ProgramFiles"] ?? "C:\\Program Files";
   const local = process.env["LOCALAPPDATA"] ?? "";
   const programasLocal = path.join(local, "Programs");
@@ -100,10 +105,10 @@ export class AjustesTab extends PluginSettingTab {
       );
   }
 
-  private campoRuta(nombre: string, desc: string, clave: "rutaIntelliJ" | "rutaAndroidStudio" | "rutaVSCode") {
+  private campoRuta(nombre: string, desc: string, clave: ClaveRuta) {
     new Setting(this.containerEl)
       .setName(nombre)
-      .setDesc(desc + ". Si la dejas vacía, la opción no aparece en los menús.")
+      .setDesc(desc + " (solo para este ordenador). Si la dejas vacía, la opción no aparece en los menús.")
       .addText((t) =>
         t
           .setPlaceholder("C:\\...\\programa.exe")

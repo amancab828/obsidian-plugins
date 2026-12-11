@@ -71,9 +71,11 @@ npm run build      # tsc --noEmit (tipos) + esbuild → instalar/
 - `moment` importado de `obsidian` da error de tipos al llamarlo; para fechas usa
   `new Date(ms).toLocaleString("es-ES", …)`.
 - Los ajustes se guardan con `saveData`/`loadData` en `data.json` (uno por bóveda: no va en `instalar/`).
+- Lo que depende del ordenador (rutas de programas) va en `app.saveLocalStorage`/`loadLocalStorage`,
+  NO en `data.json`, porque ese archivo viaja con la bóveda a los demás ordenadores.
 
 ## Complementos
 
 | Carpeta | Versión | Qué hace |
 | --- | --- | --- |
-| `foco-explorador` | 1.1.0 | Modo foco por carpeta (CSS dinámico); explorador avanzado (ItemView + `fs`) con vista previa, papelera y apertura en IntelliJ / Android Studio / VS Code (rutas autodetectadas) |
+| `foco-explorador` | 1.1.1 | Modo foco por carpeta (CSS dinámico); explorador avanzado (ItemView + `fs`) con vista previa, papelera y apertura en IntelliJ / Android Studio / VS Code (rutas autodetectadas) |

@@ -34,6 +34,7 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 var import_obsidian6 = require("obsidian");
+var fs5 = __toESM(require("fs"));
 var path4 = __toESM(require("path"));
 
 // src/foco.ts
@@ -607,6 +608,7 @@ var ExploradorView = class extends import_obsidian4.ItemView {
 var import_obsidian5 = require("obsidian");
 var fs4 = __toESM(require("fs"));
 var path3 = __toESM(require("path"));
+var CLAVES_RUTAS = ["rutaIntelliJ", "rutaAndroidStudio", "rutaVSCode"];
 var AJUSTES_POR_DEFECTO = {
   rutaIntelliJ: "",
   rutaAndroidStudio: "",
@@ -671,7 +673,7 @@ var AjustesTab = class extends import_obsidian5.PluginSettingTab {
     );
   }
   campoRuta(nombre, desc, clave) {
-    new import_obsidian5.Setting(this.containerEl).setName(nombre).setDesc(desc + ". Si la dejas vac\xEDa, la opci\xF3n no aparece en los men\xFAs.").addText(
+    new import_obsidian5.Setting(this.containerEl).setName(nombre).setDesc(desc + " (solo para este ordenador). Si la dejas vac\xEDa, la opci\xF3n no aparece en los men\xFAs.").addText(
       (t) => t.setPlaceholder("C:\\...\\programa.exe").setValue(this.plugin.ajustes[clave]).onChange(async (v) => {
         this.plugin.ajustes[clave] = v.trim().replace(/^"|"$/g, "");
         await this.plugin.guardarAjustes();
@@ -681,6 +683,7 @@ var AjustesTab = class extends import_obsidian5.PluginSettingTab {
 };
 
 // src/main.ts
+var CLAVE_LOCAL = "foco-explorador-rutas";
 var FocoExploradorPlugin = class extends import_obsidian6.Plugin {
   async onload() {
     await this.cargarAjustes();
@@ -780,15 +783,29 @@ var FocoExploradorPlugin = class extends import_obsidian6.Plugin {
     return rel === "" ? "/" : rel.split(path4.sep).join("/");
   }
   // ───── Ajustes ─────
+  // Hay dos "cajones":
+  //  - data.json: está dentro de la bóveda y se sincroniza entre ordenadores (ajustes generales).
+  //  - localStorage: se queda en ESTE ordenador (rutas de los programas).
   async cargarAjustes() {
     this.ajustes = Object.assign({}, AJUSTES_POR_DEFECTO, await this.loadData());
-    if (!this.ajustes.rutaIntelliJ && !this.ajustes.rutaAndroidStudio && !this.ajustes.rutaVSCode) {
-      Object.assign(this.ajustes, detectarProgramas());
-      await this.guardarAjustes();
+    const locales = this.app.loadLocalStorage(CLAVE_LOCAL);
+    const detectadas = detectarProgramas();
+    for (const clave of CLAVES_RUTAS) {
+      const guardada = locales?.[clave] ?? this.ajustes[clave];
+      if (locales && guardada === "") {
+        this.ajustes[clave] = "";
+      } else if (fs5.existsSync(guardada)) {
+        this.ajustes[clave] = guardada;
+      } else {
+        this.ajustes[clave] = detectadas[clave] || guardada;
+      }
     }
+    await this.guardarAjustes();
   }
   async guardarAjustes() {
-    await this.saveData(this.ajustes);
+    const { rutaIntelliJ, rutaAndroidStudio, rutaVSCode, ...generales } = this.ajustes;
+    this.app.saveLocalStorage(CLAVE_LOCAL, { rutaIntelliJ, rutaAndroidStudio, rutaVSCode });
+    await this.saveData(generales);
   }
 };
 var ElegirCarpetaModal = class extends import_obsidian6.FuzzySuggestModal {

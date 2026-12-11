@@ -1,6 +1,6 @@
 {
   "name": "foco-explorador",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Complemento de Obsidian: modo foco por carpeta y explorador de archivos avanzado",
   "main": "main.js",
   "scripts": {
